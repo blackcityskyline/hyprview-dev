@@ -74,6 +74,8 @@ SP<Render::ITexture> PixelCache::putPicture(const model::SubjectRef &s,
                                            const std::string &screenshotPath,
                                            const std::string &iconPath) {
   const auto stamp = fileStamp(screenshotPath);
+  if (m_subjectArt.generation() != s.epoch)
+    m_artStamp.clear();
   if (const auto *hit = m_subjectArt.find(s)) {
     const auto it = m_artStamp.find(s);
     if (it != m_artStamp.end() && it->second == stamp)
@@ -82,10 +84,13 @@ SP<Render::ITexture> PixelCache::putPicture(const model::SubjectRef &s,
   auto tex = loadPng(screenshotPath);
   if (!tex && !iconPath.empty())
     tex = loadPng(iconPath);
-  if (tex) {
-    m_subjectArt.put(s, tex);
-    m_artStamp[s] = stamp;
+  if (!tex) {
+    m_subjectArt.erase(s);
+    m_artStamp.erase(s);
+    return nullptr;
   }
+  m_subjectArt.put(s, tex);
+  m_artStamp[s] = stamp;
   return tex;
 }
 

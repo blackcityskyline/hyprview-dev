@@ -93,6 +93,21 @@ int main() {
     std::puts("same generation: last put wins");
   }
 
+  // --- erase -------------------------------------------------------------------------------------------
+  // A preview file that is gone (the page navigated) must take its picture with it, or the card
+  // keeps showing the old page under a tab id the browser is reusing.
+  {
+    c.erase(SubjectRef{41, 8});
+    want(c.has(SubjectRef{41, 8}), false, "erase removes the entry");
+    want(c.size() == 0, true, "and leaves nothing behind");
+
+    c.put(SubjectRef{41, 7}, FakeTex{"old41"});
+    c.erase(SubjectRef{41, 8}); // the connection moved
+    want(c.has(SubjectRef{41, 7}), false, "erase under a new generation drops the old lot");
+    want(c.generation() == 8, true, "and claims the new one");
+    std::puts("erase: a vanished file does not outlive its picture");
+  }
+
   // --- clear -------------------------------------------------------------------------------------------
   {
     c.clear();

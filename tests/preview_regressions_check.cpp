@@ -47,6 +47,8 @@ int main(int argc, char **argv) {
   const std::string root = argc > 1 ? argv[1] : ".";
   const auto src = slurp(root + "/src/model/window_source.cpp");
   const auto content = slurp(root + "/src/render/window_content.cpp");
+  const auto life = slurp(root + "/src/session/lifecycle.cpp");
+  const auto cache = slurp(root + "/src/pixel/cache.cpp");
 
   // --- 1: every window is held, only the belonging ones are returned ------------------------
   // Order is the whole rule. Holding after the filter is what it was, and the filter is what
@@ -70,10 +72,36 @@ int main(int argc, char **argv) {
          "fadeAlpha is pinned to opaque");
   }
 
+  // --- 3: the picture cache survives a normal close ------------------------------------------
+  // putPicture() re-reads a changed file by mtime, so clearing on close only throws away
+  // previews the next open has to decode again -- the cards filled in one by one while the
+  // entry ran. Only the unload path (hardClose) frees the textures.
+  {
+    const auto hard = life.find("void Overview::hardClose()");
+    const auto deact = life.find("void Overview::deactivate()");
+    const auto last = life.rfind("m_pixel.clearArt();");
+    want(hard != std::string::npos && deact != std::string::npos && last != std::string::npos,
+         "the close paths and clearArt() are not where this check expects them");
+    want(last < deact,
+         "deactivate() clears the art cache -- the next open decodes every tab again");
+  }
+
+  // --- 4: a picture whose file vanished is not handed out again --------------------------------
+  // A navigation deletes the file, and the tab id is reused. Keeping the texture would show the
+  // previous page under the new one -- a wrong picture, not a missing one.
+  {
+    const auto put = cache.find("PixelCache::putPicture");
+    const auto icon = cache.find("PixelCache::putIcon");
+    const auto erase = cache.find("m_subjectArt.erase(s);");
+    want(put != std::string::npos && icon != std::string::npos && erase != std::string::npos &&
+             erase > put && erase < icon,
+         "putPicture() keeps a picture whose file is gone -- a navigation would show the old page");
+  }
+
   if (failures) {
     std::printf("preview_regressions: %d violation(s)\n", failures);
     return 1;
   }
-  std::puts("preview_regressions: previews are held and they keep their opacity");
+  std::puts("preview_regressions: previews are held, opaque, and survive a close");
   return 0;
 }

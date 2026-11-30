@@ -46,6 +46,15 @@ template <class Tex> class SubjectCache {
       return m_items.find(s) != m_items.end();
     }
 
+    void erase(model::SubjectRef s) {
+      if (m_generation != s.epoch) {
+        m_items.clear();
+        m_generation = s.epoch;
+        return;
+      }
+      m_items.erase(s);
+    }
+
     [[nodiscard]] std::uint32_t generation() const { return m_generation; }
     [[nodiscard]] std::size_t size() const { return m_items.size(); }
 
