@@ -250,6 +250,9 @@ void Overview::setAllWorkspaces(bool on) {
 }
 
 void Overview::altTabInvoke(bool reverse) {
+  debug::trace::record("ACTIVATE", "invoke",
+                       "opening=" + std::to_string(m_life.openingNow() ? 1 : 0) +
+                           "|advances=" + std::to_string(static_cast<int>(cfg::behavior.switcher_advances)));
   if (!m_life.openingNow()) {
     m_view.setAllOverride( 1);
     if (!openStepped(cfg::behavior.switcher_advances != 0 ? (reverse ? -1 : 1) : 0)) {
@@ -269,6 +272,10 @@ void Overview::altTabInvoke(bool reverse) {
 bool Overview::openStepped(int step, bool keepDomain) {
   m_pendingStep = step;
   open(keepDomain);
+  debug::trace::record("ACTIVATE", "stepped",
+                       "step=" + std::to_string(step) + "|pending=" + std::to_string(m_pendingStep) +
+                           "|run=" + std::to_string(carouselMode() ? 1 : 0) +
+                           "|sel=" + std::to_string(m_scene.focused()));
   // open() sets the carousel after its own layout, so a fresh session stands the run up next.
   if (m_pendingStep != 0 && carouselMode() && !m_scene.empty())
     layoutTiles();
@@ -670,8 +677,7 @@ void Overview::deactivate() {
     }
   }
 
-  if (const auto pw = m_pendingWindow.lock(); pw && pw->mapped() && !pw->isHidden())
-    Desktop::focusState()->fullWindowFocus(pw, Desktop::FOCUS_REASON_KEYBIND);
+  const auto pw = m_pendingWindow.lock();
   m_pendingWindow.reset();
 
   debug::dbg("deactivate (natural close end)");
@@ -680,8 +686,22 @@ void Overview::deactivate() {
   releaseNewWorkspaces();
 
   m_life.hardClose();
-  // The screen is released, so the hooks pass focus through again; this is what gives the desktop its focus back.
-  dropFocusFromWindows();
+  // The seat is free only after hardClose(); a focus before it is undone by the pointer refocus.
+  bool activated = false;
+  if (pw && pw->mapped() && !pw->isHidden()) {
+    debug::trace::record("ACTIVATE", "deactivate",
+                         "window=" + std::to_string(reinterpret_cast<std::uintptr_t>(pw.get())) +
+                             "|class=" + pw->metadata().appID());
+    Desktop::focusState()->fullWindowFocus(pw, Desktop::FOCUS_REASON_KEYBIND);
+    activated = Desktop::focusState()->window() == pw;
+  } else {
+    debug::trace::record("ACTIVATE", "deactivate", "window=0");
+  }
+  if (!activated)
+    dropFocusFromWindows();
+  debug::trace::record("ACTIVATE", "refocus-after",
+                       "focus=" + std::to_string(reinterpret_cast<std::uintptr_t>(Desktop::focusState()->window().get())) +
+                           "|activated=" + std::to_string(activated ? 1 : 0));
   m_view.setDesktop( false);
   m_view.setAllOverride( -1);
   m_allForced = -1;

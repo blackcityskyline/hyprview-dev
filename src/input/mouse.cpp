@@ -705,6 +705,11 @@ bool Overview::crossesRealWorkspace(const PHLWINDOW &w) const {
 }
 
 void Overview::focusAndClose(const PHLWINDOW &w, Desktop::eFocusReason reason) {
+  debug::trace::record(
+      "ACTIVATE", "focus",
+      "window=" + std::to_string(reinterpret_cast<std::uintptr_t>(w.get())) +
+          "|class=" + (w ? w->metadata().appID() : std::string("none")) +
+          "|defer=" + std::to_string(crossesRealWorkspace(w) ? 1 : 0));
   const bool deferFocus = crossesRealWorkspace(w);
   if (w) {
     if (const auto ws = w->m_workspace;

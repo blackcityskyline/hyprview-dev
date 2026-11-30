@@ -50,6 +50,24 @@ int main(int argc, char **argv) {
     return fail("the exit sends the tab request -- it must go out with the pick, so the switch "
                 "happens while the card is still flying");
 
+  const auto deactivateAt = life.find("void Overview::deactivate()");
+  const auto deactivateEnd = life.find("\nvoid Overview::releaseNewWorkspaces()", deactivateAt);
+  if (deactivateAt == std::string::npos || deactivateEnd == std::string::npos)
+    return fail("the deactivation path is gone");
+  const auto deactivate = life.substr(deactivateAt, deactivateEnd - deactivateAt);
+  const auto release = deactivate.find("m_life.hardClose()");
+  const auto focus = deactivate.find("fullWindowFocus(");
+  if (release == std::string::npos || focus == std::string::npos || focus < release)
+    return fail("the pick is focused while the overview still owns the seat -- the focus hooks "
+                "swallow the keyboard focus, and the refocus that follows lands whatever sits "
+                "under the pointer instead of the pick");
+  const auto activated = deactivate.find("activated = Desktop::focusState()->window() == pw;");
+  const auto drop = deactivate.find("dropFocusFromWindows(");
+  const auto guard = deactivate.find("if (!activated)", activated);
+  if (activated == std::string::npos || activated < focus || drop == std::string::npos ||
+      guard == std::string::npos || guard > drop)
+    return fail("a successful activation still falls through to pointer refocus");
+
   // One pending action, not two.
   if (head.find("m_pendingFocus") != std::string::npos)
     return fail("there are two pendings again -- the window and the tab must be one action");

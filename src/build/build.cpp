@@ -539,6 +539,9 @@ void Overview::layoutTiles() {
 
 
     if (m_pendingStep != 0 && selSlot >= 0) {
+      debug::trace::record("ACTIVATE", "layout-step",
+                           "pending=" + std::to_string(m_pendingStep) + "|sel=" + std::to_string(sel) +
+                               "|selSlot=" + std::to_string(selSlot) + "|n=" + std::to_string(n));
       const int nxt =
           ((selSlot + m_pendingStep) % n + n) % n;
       m_scene.select(static_cast<int>(slot[static_cast<std::size_t>(nxt)]));
