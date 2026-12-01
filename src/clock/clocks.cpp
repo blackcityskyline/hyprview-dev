@@ -105,6 +105,8 @@ void Overview::updateAnimation() {
         m_place.clocks.newCard.compensateStall(gapMs, newCardDur());
       if (m_drag.lifted())
         m_place.clocks.dragLift.compensateStall(gapMs, anim::cfg(anim::Id::Lift).ms);
+      if (m_dragReach.moving())
+        m_place.clocks.dragShrink.compensateStall(gapMs, m_place.recipes.lift.ms);
       m_fx.eachSwap([&](auto &fx) { fx.clock.compensateStall(gapMs, fx.ms); });
     }
   }
@@ -127,6 +129,20 @@ void Overview::updateAnimation() {
         lastHoldDamage = now;
       }
     }
+  }
+
+  if (m_drag.lifted() && m_drag.onTile()) {
+    const bool over = dragOverStrip();
+    if (over != m_dragReach.over()) {
+      m_dragReach.aim(over, dragShrinkProgress());
+      m_place.clocks.dragShrink.begin();
+      debug::trace::animStart("drag_strip", "lift", "", m_place.recipes.lift.ms, m_place.recipes.lift.curve.c_str());
+      damage();
+    }
+  } else if (m_dragReach.over() || m_dragReach.moving()) {
+    m_dragReach.reset();
+    m_place.clocks.dragShrink.reset();
+    damage();
   }
 
   const auto st = anim::cfg(anim::Id::StripStep);

@@ -4,6 +4,7 @@
 // build it; model::Drag is the instantiation the plugin uses. Fields are private and a
 // transition is the only write, so press and the idx that goes with it are set together.
 
+#include <algorithm>
 #include <chrono>
 #include <string>
 #include <utility>
@@ -11,6 +12,29 @@
 #include "../layout.hpp"
 
 namespace hyprview::model {
+
+// A lifted grid card's reach for the strip: 0 = grid size, 1 = the strip's drag size.
+struct DragReach {
+  void aim(bool onStrip, double at) {
+    m_from = std::clamp(at, 0.0, 1.0);
+    m_to   = onStrip ? 1.0 : 0.0;
+    m_over = onStrip;
+  }
+  void reset() {
+    m_from = m_to = 0.0;
+    m_over        = false;
+  }
+  [[nodiscard]] bool over() const { return m_over; }
+  [[nodiscard]] bool moving() const { return m_from != m_to; }
+  [[nodiscard]] double value(double t) const {
+    return m_from + (m_to - m_from) * std::clamp(t, 0.0, 1.0);
+  }
+
+private:
+  double m_from = 0.0;
+  double m_to   = 0.0;
+  bool   m_over = false;
+};
 
 template <typename WinRef> class DragT {
 public:

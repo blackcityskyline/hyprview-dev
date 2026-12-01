@@ -224,6 +224,34 @@ int main() {
     std::puts("describe is one pipe-separated key=value line per state");
   }
 
+  // --- the strip reach blends from where it stood, both ways ------------------------
+  {
+    using hyprview::model::DragReach;
+    DragReach r;
+    assert(!r.over() && !r.moving());
+    assert(r.value(1.0) == 0.0);
+
+    // Entering: aim from the grid size, the blend runs to the strip size.
+    r.aim(true, 0.0);
+    assert(r.over() && r.moving());
+    assert(r.value(0.0) == 0.0 && r.value(1.0) == 1.0);
+    assert(r.value(0.5) == 0.5);
+
+    // Leaving mid-blend: the reverse starts at where the entry had got to, not at zero.
+    r.aim(false, r.value(0.4));
+    assert(!r.over());
+    assert(r.value(0.0) == 0.4);
+    assert(r.value(1.0) == 0.0);
+    assert(r.value(0.5) == 0.2);
+
+    // A reach is clamped: a clock overshoot cannot invert the card.
+    assert(r.value(2.0) == 0.0 && r.value(-1.0) == 0.4);
+
+    r.reset();
+    assert(!r.over() && !r.moving() && r.value(1.0) == 0.0);
+    std::puts("DragReach: blends from where it stood, in both directions");
+  }
+
   std::puts("OK");
   return 0;
 }

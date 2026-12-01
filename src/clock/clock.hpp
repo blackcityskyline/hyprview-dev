@@ -32,12 +32,12 @@ class Clocks {
     Clock rebuild;
     Clock strip;
     Clock dragLift;
+    Clock dragShrink;
     Clock newCard;
     Clock menu;
     Clock quickLook;
 
-    // Snapshotted at the glide's start: a config edit mid-flight must not change a running
-    // animation's duration.
+    // Snapshotted at the glide's start: a live config cannot retime a running animation.
     double tileMs = 0.0;
     std::string tileCurve;
     double quickLookMs = 0.0;

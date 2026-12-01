@@ -379,9 +379,9 @@ All keys live under `plugin:hyprview:*`. Colors are strings — see [Colors](#co
 | `close_button_visibility` | `desktop` \| `everywhere` \| `none` | `desktop` | Where the x lives: `desktop` — tiles, cards and the carousel deck in desktop/canvas mode (`key_desktop`) only — `everywhere`: the same surfaces in every view — `none`: nowhere. The strip band follows this rule too |
 | `close_button_icon` | string | `✕` | Glyph drawn in the close buttons |
 | `close_button_size` | float | `1.0` | Scale multiplier over the computed base button size |
-| `drag_size` | float (0.15–1.0) | `0.55` | Drag-phase preview size as a fraction of its source slot — applies to grid tiles and strip thumbs alike; `1.0` keeps the full-size preview under the cursor |
-| `drag_offset_x` | float (px) | `46.0` | Drag preview offset from the pointer, x — keeps the drop zones visible under it |
-| `drag_offset_y` | float (px) | `64.0` | Drag preview offset from the pointer, y |
+| `drag_size` | float (0.15–1.0) | `0.3667` | Drag-phase preview size as a fraction of its source slot — applies to grid tiles and strip thumbs alike; `1.0` keeps the full-size preview under the cursor |
+| `drag_offset_x` | float (px) | `15.3` | Drag preview offset from the pointer, x — keeps the drop zones visible under it |
+| `drag_offset_y` | float (px) | `21.3` | Drag preview offset from the pointer, y |
 | `swap_lift` | float (px) | `12.0` | vertical lift of a `slidevert` swap |
 | `close_button_position` | `top-right` \| `top-left` \| `bottom-right` \| `bottom-left` | `top-right` | Corner the close button sits in |
 | `close_trigger` | `button` \| `doubleclick` | `button` | `button` (default): the "✕" close button — `doubleclick`: double-click/double-tap directly on a tile closes it instead (the "✕" is hidden); `key_close_window` and the strip card's whole-workspace "✕"/middle-click are unaffected either way |

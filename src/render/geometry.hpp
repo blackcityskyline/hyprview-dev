@@ -104,6 +104,17 @@ enum class Anchor {
 }
 
 
+// Blends a drag preview toward the strip's own preview size; the top-left stays put.
+[[nodiscard]] inline LRect dragShrinkBox(const LRect& box, const LRect& target, double t) {
+    if (target.w < 1.0 || target.h < 1.0)
+        return box;
+    const double p = std::clamp(t, 0.0, 1.0);
+    if (p <= 0.0)
+        return box;
+    return LRect{box.x, box.y, box.w + (target.w - box.w) * p,
+                 box.h + (target.h - box.h) * p};
+}
+
 // First match wins: the GRID hit-test, deliberately NOT the carousel's, which needs front-most.
 [[nodiscard]] inline int firstHit(double lx, double ly, const LRect *boxes,
                                    std::size_t n) {

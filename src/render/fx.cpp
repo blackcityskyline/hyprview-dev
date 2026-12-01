@@ -26,8 +26,7 @@ using Render::GL::g_pHyprOpenGL;
 namespace hyprview {
 
 namespace {
-// Down-right of the pointer, so the drop zones stay visible under the preview. Functions, not
-// namespace-scope constants: a config value read before PLUGIN_INIT crashed the session (2.5).
+// Down-right of the pointer: functions, not constants -- a pre-PLUGIN_INIT read crashed (2.5).
 double dragOffsetX() { return cfg::look.drag_offset_x; }
 double dragOffsetY() { return cfg::look.drag_offset_y; }
 double dragScale() {
@@ -40,12 +39,57 @@ LRect Overview::dragBox() const {
   if (dragIdx < 0)
     return LRect{0, 0, 0, 0};
   const LRect base = m_scene.tiles()[dragIdx].target;
+  LRect box;
   if (m_view.desktop())
-    return LRect{m_drag.x() - m_drag.grabX(), m_drag.y() - m_drag.grabY(),
-                 base.w, base.h};
-  const LRect full = tileBox(static_cast<size_t>(dragIdx), base);
+    box = LRect{m_drag.x() - m_drag.grabX(), m_drag.y() - m_drag.grabY(),
+                base.w, base.h};
+  else {
+    const LRect   full = tileBox(static_cast<size_t>(dragIdx), base);
+    const double  k    = dragScale();
+    box = LRect{m_drag.x() + dragOffsetX(), m_drag.y() + dragOffsetY(), full.w * k, full.h * k};
+  }
+  return render::dragShrinkBox(box, stripDragSize(dragIdx), dragShrinkProgress());
+}
+
+LRect Overview::stripDragSize(int tileIdx) const {  if (tileIdx < 0 || tileIdx >= static_cast<int>(m_scene.tiles().size()))
+    return {};
+  const auto  &t   = m_scene.tiles()[static_cast<size_t>(tileIdx)];
   const double k   = dragScale();
-  return LRect{m_drag.x() + dragOffsetX(), m_drag.y() + dragOffsetY(), full.w * k, full.h * k};
+  for (size_t i = 0; i < m_strip.size(); ++i) {
+    const auto &it = m_strip[i];
+    for (size_t j = 0; j < it.wins.size(); ++j) {
+      if (it.wins[j].subj != t.subj)
+        continue;
+      const LRect slot = stripWinSlotRect(it, stripCardAt(i), j);
+      if (slot.w > 1.0 && slot.h > 1.0)
+        return LRect{0, 0, slot.w * k, slot.h * k};
+    }
+  }
+  for (size_t i = 0; i < m_strip.size(); ++i) {
+    const auto &it = m_strip[i];
+    if (it.kind != model::StripItem::Kind::Ws || it.id != t.workspace)
+      continue;
+    const LRect card = stripCardAt(i);
+    if (card.w > 1.0 && card.h > 1.0)
+      return LRect{0, 0, card.w * k, card.h * k};
+  }
+  return {};
+}
+
+bool Overview::dragOverStrip() const {
+  const auto m = m_monitor.lock();
+  if (!m)
+    return false;
+  const LRect    band = stripBand();
+  const Vector2D off  = stripOffset(stripTrack());
+  return LRect{band.x + off.x, band.y + off.y, band.w, band.h}
+      .contains(m_drag.x(), m_drag.y());
+}
+
+double Overview::dragShrinkProgress() const {
+  const double p = curves::eval(m_place.recipes.lift.curve,
+                                m_place.clocks.dragShrink.raw(m_place.recipes.lift.ms));
+  return m_dragReach.value(p);
 }
 
 LRect Overview::dragStripBox() const {
@@ -293,8 +337,7 @@ void Overview::renderSwapFX() const {
     const LRect box = moved.box;
     const float alpha = static_cast<float>(moved.alpha);
 
-    // A flight draws at EVERY surface the window occupies, sizes orders of magnitude apart, so
-    // the box can shrink past a pixel: renderRoundedShadow RASSERTs, and that takes the session.
+    // A flight draws at orders-of-magnitude sizes: past a pixel the shadow RASSERTs (session).
     const CBox px = pxb(box, s);
     const int lr = clampRound(round, box.w, box.h); // logical: dropShadow scales it
     if (alpha > 0.02F)

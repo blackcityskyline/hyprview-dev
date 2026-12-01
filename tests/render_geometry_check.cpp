@@ -32,6 +32,7 @@ using hyprview::render::cardScale;
 using hyprview::render::scaledAboutCentre;
 using hyprview::render::Corner;
 using hyprview::render::dragVisualBox;
+using hyprview::render::dragShrinkBox;
 using hyprview::render::killZoneGlow;
 using hyprview::render::pillRadius;
 using hyprview::render::escapeFrom;
@@ -908,6 +909,33 @@ int main() {
     near(big.w, base.w * 1.5, "a scale grows the width");
     near(big.h, base.h * 1.5, "a scale grows the height");
     std::puts("dragVisualBox: glides to the target, lifts vertically, scales about the centre");
+  }
+
+  // --- a grid card over the strip reaches the strip's own drag size ----------------------
+  {
+    const LRect grid{300.0, 200.0, 420.0, 240.0};
+    const LRect stripTarget{0.0, 0.0, 70.0, 40.0};
+
+    sameRect(dragShrinkBox(grid, stripTarget, 0.0), grid, "no reach, no resize");
+    const LRect landed = dragShrinkBox(grid, stripTarget, 1.0);
+    near(landed.w, stripTarget.w, "fully reached, the strip's width");
+    near(landed.h, stripTarget.h, "fully reached, the strip's height");
+    near(landed.x, grid.x, "the corner under the pointer stays");
+    near(landed.y, grid.y, "the corner under the pointer stays");
+
+    const LRect half = dragShrinkBox(grid, stripTarget, 0.5);
+    near(half.w, (grid.w + stripTarget.w) / 2.0, "halfway is halfway in width");
+    near(half.h, (grid.h + stripTarget.h) / 2.0, "halfway is halfway in height");
+    assert(half.w < grid.w && half.w > stripTarget.w);
+
+    // t outside 0..1 is a clock overshoot, not a licence to invert the card.
+    near(dragShrinkBox(grid, stripTarget, 2.0).w, stripTarget.w, "clamped at full");
+    near(dragShrinkBox(grid, stripTarget, -1.0).w, grid.w, "clamped at none");
+
+    // A card with no strip counterpart has no target: it keeps its own size.
+    sameRect(dragShrinkBox(grid, LRect{}, 1.0), grid, "no target, no resize");
+    sameRect(dragShrinkBox(grid, LRect{0, 0, 0, 40}, 1.0), grid, "a zero-width target is none");
+    std::puts("dragShrinkBox: a grid card reaches the strip's drag size and grows back");
   }
 
   // --- the stationary hold still animates ------------------------------------------------

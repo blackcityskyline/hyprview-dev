@@ -338,6 +338,7 @@ private:
 
   model::Drag m_drag;
   LRect m_lastDragBox; // drag box at RELEASE, the `from` for landings
+  model::DragReach m_dragReach;
   bool m_altTabbing = false;
   bool m_menuOpen = false;
   double m_menuExit = 0.0; // how much of the bar was up when the close began
@@ -403,6 +404,9 @@ private:
   LRect tileRect(size_t i) const;
   LRect dragBox() const;
   LRect dragStripBox() const;
+  LRect stripDragSize(int tileIdx) const;
+  bool dragOverStrip() const;
+  double dragShrinkProgress() const;
   double dragLiftProgress() const;
   LRect dragVisualBox() const;
   int draggedTile() const;
