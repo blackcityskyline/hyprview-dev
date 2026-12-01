@@ -405,6 +405,7 @@ private:
   LRect dragBox() const;
   LRect dragStripBox() const;
   LRect stripDragSize(int tileIdx) const;
+  LRect gridDragSize() const;
   bool dragOverStrip() const;
   double dragShrinkProgress() const;
   double dragLiftProgress() const;

@@ -13,7 +13,7 @@
 
 namespace hyprview::model {
 
-// A lifted grid card's reach for the strip: 0 = grid size, 1 = the strip's drag size.
+// A lifted card's reach for the OTHER surface: 0 = its own size, 1 = the other's.
 struct DragReach {
   void aim(bool onStrip, double at) {
     m_from = std::clamp(at, 0.0, 1.0);

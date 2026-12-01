@@ -131,8 +131,8 @@ void Overview::updateAnimation() {
     }
   }
 
-  if (m_drag.lifted() && m_drag.onTile()) {
-    const bool over = dragOverStrip();
+  if (m_drag.lifted() && m_drag.armed()) {
+    const bool over = m_drag.onTile() ? dragOverStrip() : !dragOverStrip();
     if (over != m_dragReach.over()) {
       m_dragReach.aim(over, dragShrinkProgress());
       m_place.clocks.dragShrink.begin();

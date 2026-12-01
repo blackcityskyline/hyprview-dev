@@ -92,6 +92,28 @@ double Overview::dragShrinkProgress() const {
   return m_dragReach.value(p);
 }
 
+LRect Overview::gridDragSize() const {
+  const auto w = m_windows.windowOf(m_drag.win());
+  if (!w || m_scene.tiles().empty() || m_view.desktop())
+    return {};
+  // Any grid cell is the same size, so a foreign workspace's window still has its landing size.
+  const model::Tile *match = nullptr;
+  for (const auto &t : m_scene.tiles()) {
+    if (tileWindow(t) == w) {
+      match = &t;
+      break;
+    }
+  }
+  const auto   size   = w->sizeAnimation()->goal();
+  const double aspect = (size.x > 0 && size.y > 0) ? size.x / size.y : 16.0 / 9.0;
+  const LRect  full   = render::fitInside((match ? match->target : m_scene.tiles().front().target),
+                                          aspect);
+  if (full.w < 1.0 || full.h < 1.0)
+    return {};
+  const double k = dragScale();
+  return LRect{0, 0, full.w * k, full.h * k};
+}
+
 LRect Overview::dragStripBox() const {
   if (m_windows.windowOf(m_drag.win()) == nullptr)
     return LRect{0, 0, 0, 0};
@@ -99,7 +121,9 @@ LRect Overview::dragStripBox() const {
   const double ww    = sw * dragScale();
   const auto size    = m_windows.windowOf(m_drag.win())->sizeAnimation()->goal();
   const double aspect = (size.x > 0 && size.y > 0) ? size.x / size.y : 16.0 / 9.0;
-  return LRect{m_drag.x() + dragOffsetX(), m_drag.y() + dragOffsetY(), ww, ww / std::max(0.1, aspect)};
+  const LRect base{m_drag.x() + dragOffsetX(), m_drag.y() + dragOffsetY(), ww,
+                   ww / std::max(0.1, aspect)};
+  return render::dragShrinkBox(base, gridDragSize(), dragShrinkProgress());
 }
 
 double Overview::dragLiftProgress() const {
